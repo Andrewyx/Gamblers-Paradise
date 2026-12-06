@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44c7e18db8a9e4947b5ede2781162dd7, type: 3}
+  m_Name: Card_Magician
+  m_EditorClassIdentifier: 
+  id: 
+  displayName: The Magician
+  description: Quick hands, quicker tricks.
+  icon: {fileID: 0}
+  numeral: I
+  rarity: 1
+  weight: 0.8
+  maxStacks: 0
+  allowedCharacters: []
+  basePrice: 35
+  effects:
+  - rid: 6507818140733538571
+  references:
+    version: 2
+    RefIds:
+    - rid: 6507818140733538571
+      type: {class: StatCardEffect, ns: GamblersParadise.Cards, asm: Assembly-CSharp}
+      data:
+        modifiers:
+        - Stat: 2
+          Kind: 1
+          Value: 0.15

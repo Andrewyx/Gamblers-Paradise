@@ -2,10 +2,17 @@
 using System.Collections;
 using System.Collections.Generic;
 using FishNet.Component.Spawning;
+using GamblersParadise.Rooms;
 using UnityEngine;
 using Random = System.Random;
 using Graphs;
 
+/// <summary>
+/// Procedural 3D dungeon: random rooms, Delaunay + minimum spanning tree connections, and A*
+/// hallways with stairs. <see cref="Generate"/> is deterministic for a seed, so every peer can
+/// build identical geometry locally. Everything it creates is parented under <see cref="Root"/>,
+/// which is scaled by the cell size.
+/// </summary>
 public class Generator3D : MonoBehaviour {
 
     [SerializeField]
@@ -19,20 +26,46 @@ public class Generator3D : MonoBehaviour {
 
     [SerializeField] private GameObject stairPrefab;
     [SerializeField] private GameObject tallStairPrefab;
+    [Tooltip("Legacy (Dungeon3D scene): activated after generation with its spawn moved to the start room.")]
     [SerializeField] private GameObject networkManager;
     [SerializeField] private GameObject playerPrefab;
     [SerializeField] private GameObject wallPrefab;
     [SerializeField] private GameObject roofPrefab;
     [SerializeField] private GameObject floorPrefab;
 
+    [Tooltip("Generate with seed 0 in Start (Dungeon3D scene). Turn off when a FloorManager drives generation.")]
+    [SerializeField] private bool generateOnStart = true;
+    [Tooltip("World size of one grid cell.")]
+    [SerializeField] private float cellSize = 1f;
+    [SerializeField] private bool drawDebug = true;
+
     Random random;
     Grid3D<Cell> grid;
     List<Room> rooms;
     Delaunay3D delaunay;
     HashSet<Prim.Edge> selectedEdges;
+    Transform root;
+
+    /// <summary>Parent of everything generated for the current floor (null before generating).</summary>
+    public Transform Root => root;
 
     void Start() {
-        random = new Random(0);
+        if (generateOnStart) Generate(0, size, roomCount, roomMaxSize, cellSize);
+    }
+
+    /// <summary>Build a floor. Destroys the previous one first.</summary>
+    public FloorLayout Generate(int seed, Vector3Int gridSize, int roomAttempts, Vector3Int maxRoomSize, float cell) {
+        Clear();
+        size = gridSize;
+        roomCount = roomAttempts;
+        roomMaxSize = maxRoomSize;
+        cellSize = Mathf.Max(0.01f, cell);
+
+        root = new GameObject("FloorRoot").transform;
+        root.SetParent(transform, false);
+        root.localScale = Vector3.one * cellSize;
+
+        random = new Random(seed);
         grid = new Grid3D<Cell>(size, Vector3Int.zero);
         rooms = new List<Room>();
 
@@ -40,12 +73,56 @@ public class Generator3D : MonoBehaviour {
         {
             grid[i] = new Cell(new Vector3Int(), new Vector3Int(), CellType.None);
         }
-        
+
         PlaceRooms();
         Triangulate();
         CreateHallways();
         PathfindHallways();
         PlaceWalls();
+        return BuildLayout();
+    }
+
+    /// <summary>Destroy the current floor's geometry.</summary>
+    public void Clear() {
+        if (root == null) return;
+        root.gameObject.SetActive(false);
+        Destroy(root.gameObject);
+        root = null;
+    }
+
+    FloorLayout BuildLayout() {
+        var layout = new FloorLayout { Root = root, CellSize = cellSize, StartIndex = 0 };
+        var indexOf = new Dictionary<Room, int>();
+        for (int i = 0; i < rooms.Count; i++) {
+            Room room = rooms[i];
+            indexOf[room] = i;
+            // Floor tiles sit centred on integer cells; the floor surface is at the room's y.
+            Vector3 min = new Vector3(room.bounds.xMin - 0.5f, room.bounds.yMin, room.bounds.zMin - 0.5f);
+            Vector3 max = new Vector3(room.bounds.xMax - 0.5f, room.bounds.yMax, room.bounds.zMax - 0.5f);
+            Vector3 worldMin = root.TransformPoint(min);
+            Vector3 worldMax = root.TransformPoint(max);
+            var bounds = new Bounds((worldMin + worldMax) * 0.5f, Vector3.zero);
+            bounds.Encapsulate(worldMin);
+            bounds.Encapsulate(worldMax);
+            layout.Rooms.Add(new RoomData { Index = i, Bounds = bounds });
+        }
+
+        foreach (var edge in selectedEdges) {
+            var a = (edge.U as Vertex<Room>).Item;
+            var b = (edge.V as Vertex<Room>).Item;
+            if (!indexOf.TryGetValue(a, out int ia) || !indexOf.TryGetValue(b, out int ib)) continue;
+            layout.Connections.Add((ia, ib));
+            layout.Rooms[ia].Neighbours.Add(ib);
+            layout.Rooms[ib].Neighbours.Add(ia);
+        }
+        return layout;
+    }
+
+    GameObject Place(GameObject prefab, Vector3 localPosition, Vector3 localEuler) {
+        GameObject go = Instantiate(prefab, root);
+        go.transform.localPosition = localPosition;
+        go.transform.localRotation = Quaternion.Euler(localEuler);
+        return go;
     }
 
     void PlaceRooms()
@@ -262,7 +339,7 @@ public class Generator3D : MonoBehaviour {
                             }
                             PlaceStairs(prev + verticalOffset + horizontalOffset * 2, prev + verticalOffset + horizontalOffset, rot);
                         }
-                        Debug.DrawLine(prev, current, Color.blue, 1000, true);
+                        if (drawDebug) Debug.DrawLine(root.TransformPoint(prev), root.TransformPoint(current), Color.blue, 1000, true);
                     }
                 }
 
@@ -278,11 +355,12 @@ public class Generator3D : MonoBehaviour {
     void PlaceStartRoom(Vector3Int locationInt, Vector3Int size)
     {
         PlaceRoom(locationInt, size);
+        if (networkManager == null) return;
         PlayerSpawner playerSpawner = networkManager.GetComponent<PlayerSpawner>();
         GameObject g = new GameObject();
         Transform t = g.transform;
-        t.position = locationInt + new Vector3((size.x - 1) / 2f, Mathf.Floor(size.y / 2f), (size.z - 1) / 2f) +
-                     Vector3.up / 4;
+        t.position = root.TransformPoint(locationInt + new Vector3((size.x - 1) / 2f, Mathf.Floor(size.y / 2f), (size.z - 1) / 2f) +
+                     Vector3.up / 4);
         t.rotation = Quaternion.Euler(0, 0, 0);
         playerSpawner.Spawns[0] = t;
         networkManager.SetActive(true);
@@ -296,7 +374,7 @@ public class Generator3D : MonoBehaviour {
             for (int z = 0; z < floorCountZ; z++)
             {
                 Vector3Int location = locationInt + new Vector3Int(x, 0, z);
-                Instantiate(floorPrefab, location, Quaternion.identity);
+                Place(floorPrefab, location, Vector3.zero);
             }
         }
         
@@ -304,6 +382,12 @@ public class Generator3D : MonoBehaviour {
 
     public void DrawBox(Vector3 pos, Quaternion rot, Vector3 scale, Color c)
     {
+        if (!drawDebug) return;
+        if (root != null)
+        {
+            pos = root.TransformPoint(pos);
+            scale *= cellSize;
+        }
         // create matrix
         Matrix4x4 m = new Matrix4x4();
         m.SetTRS(pos, rot, scale);
@@ -335,18 +419,13 @@ public class Generator3D : MonoBehaviour {
     }
     
     void PlaceHallway(Vector3Int location) {
-        GameObject go = Instantiate(cubePrefab, location, Quaternion.identity);
+        GameObject go = Place(cubePrefab, location, Vector3.zero);
         go.GetComponent<Transform>().localScale = new Vector3Int(1, 1, 1);
     }
 
     void PlaceStairs(Vector3Int location1, Vector3Int location2, Vector3 rotation) {
-        GameObject go1 = Instantiate(stairPrefab, location1, Quaternion.identity);
-        Transform transform1 = go1.GetComponent<Transform>();
-        transform1.Rotate(rotation);
-    
-        GameObject go2 = Instantiate(tallStairPrefab, location2, Quaternion.identity);
-        Transform transform2 = go2.GetComponent<Transform>();
-        transform2.Rotate(rotation);
+        Place(stairPrefab, location1, rotation);
+        Place(tallStairPrefab, location2, rotation);
     }
     void PlaceWalls()
     {
@@ -378,35 +457,11 @@ public class Generator3D : MonoBehaviour {
             cell.NegX = hasNegXNeighbor;
             cell.PosZ = hasPosZNeighbor;
             cell.NegZ = hasNegZNeighbor;
-            if (hasPosXNeighbor)
-            {
-                GameObject go = Instantiate(wallPrefab, location, Quaternion.identity);
-                Transform transform = go.GetComponent<Transform>();
-                transform.Rotate(new Vector3Int(0, -90, 0));
-            }
-            if (hasNegXNeighbor)
-            {
-                GameObject go = Instantiate(wallPrefab, location, Quaternion.identity);
-                Transform transform = go.GetComponent<Transform>();
-                transform.Rotate(new Vector3Int(0, 90, 0));
-            }
-            if (hasPosZNeighbor)
-            {
-                GameObject go = Instantiate(wallPrefab, location, Quaternion.identity);
-                Transform transform = go.GetComponent<Transform>();
-                transform.Rotate(new Vector3Int(0, 180, 0));
-            }
-            if (hasNegZNeighbor)
-            {
-                GameObject go = Instantiate(wallPrefab, location, Quaternion.identity);
-                Transform transform = go.GetComponent<Transform>();
-                transform.Rotate(new Vector3Int(0, 0, 0));
-            }
-
-            if (hasPosYNeighbor)
-            {
-                Instantiate(roofPrefab, location, Quaternion.identity);
-            }
+            if (hasPosXNeighbor) Place(wallPrefab, location, new Vector3(0, -90, 0));
+            if (hasNegXNeighbor) Place(wallPrefab, location, new Vector3(0, 90, 0));
+            if (hasPosZNeighbor) Place(wallPrefab, location, new Vector3(0, 180, 0));
+            if (hasNegZNeighbor) Place(wallPrefab, location, Vector3.zero);
+            if (hasPosYNeighbor) Place(roofPrefab, location, Vector3.zero);
         }
     }
 }

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4619bf342c7071a41903bb00151567a5, type: 3}
+  m_Name: Enemy_CardShark
+  m_EditorClassIdentifier: 
+  id: 
+  displayName: Card Shark
+  description: Keeps its distance and throws razor cards.
+  icon: {fileID: 0}
+  prefab: {fileID: 3878845002692066995, guid: adc49db5f5daa94498a3271c295e14fb, type: 3}
+  stats: {fileID: 11400000, guid: 5bbeec1a7c6fd334dbeb00b7a817c7d8, type: 2}
+  attack: {fileID: 11400000, guid: 9ecca997b0c1cac4a904ecbb7c9c27a0, type: 2}
+  special: {fileID: 0}
+  archetype: 1
+  aggroRange: 45
+  attackRange: 20
+  preferredDistance: 11
+  specialRange: 6
+  spawnCost: 10
+  spawnWeight: 1
+  healthPerDifficulty: 0.4
+  damagePerDifficulty: 0.2
+  xpReward: 7
+  chipReward: 4
+  dropTable: {fileID: 11400000, guid: b679b439567a5494c87f9ed84227a1fd, type: 2}

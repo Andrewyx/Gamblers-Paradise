@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb340f15ce382d646bf3149b3a2f5d87, type: 3}
+  m_Name: Floor_01
+  m_EditorClassIdentifier: 
+  id: 
+  displayName: Casino Floor
+  description: The first floor of the casino.
+  icon: {fileID: 0}
+  gridSize: {x: 24, y: 4, z: 24}
+  roomAttempts: 18
+  roomMaxSize: {x: 5, y: 1, z: 5}
+  cellSize: 4
+  shopRooms: 1
+  lootRooms: 2
+  combatRoomsBeforeBoss: 2
+  minBossRoomSize: 3
+  startRoomPrefab: {fileID: 4808141726431288761, guid: 0979727cee851414bb1b40f7b201e609, type: 3}
+  combatRoomPrefab: {fileID: 7091743946450974536, guid: 69e66c7cf87cf7f48b8e814ee203cfc2, type: 3}
+  lootRoomPrefab: {fileID: 8624399476709102559, guid: f19634c957b54f04082f50a6cfb7019c, type: 3}
+  shopRoomPrefab: {fileID: 5592564406644042244, guid: f95cfb09918958a4ba414df12f79861a, type: 3}
+  bossRoomPrefab: {fileID: 5995003986872288390, guid: 85ad2aefb79c9684a8e7dbd0da5a5e67, type: 3}
+  enemies:
+  - {fileID: 11400000, guid: 3839c8814ddb293468725e6d39c0e6c3, type: 2}
+  - {fileID: 11400000, guid: b06d729a7e4930047a8fae57ef06cf1a, type: 2}
+  combatBudget: 30
+  combatBudgetPerCell: 1.5
+  maxEnemiesPerRoom: 10
+  bosses:
+  - {fileID: 11400000, guid: 039efa01e733d0e438000e4591239356, type: 2}
+  cardPool: {fileID: 11400000, guid: 3640022ac9df9134cbf2e56eb85840c1, type: 2}
+  rewardChestPrefab: {fileID: 5329326946295810601, guid: ad2783e535c11f949b5a9653bfb112ef, type: 3}
+  paidChestPrefab: {fileID: 5577904775394939009, guid: 5a801035590d3bd46ad699deadc25aba, type: 3}
+  slotMachinePrefab: {fileID: 3028430425194440065, guid: 6b4960ae77c3de54fbf0bc4228d51121, type: 3}
+  slotMachinesPerLootRoom: 2
+  shopTerminalPrefab: {fileID: 3221996027294859756, guid: d5e0990bd43b360409572a725a045cc7, type: 3}
+  cardsPerShop: 3
+  pickupPrefab: {fileID: 6988901236810744306, guid: 7640823ce9b4ed54ba502dee2c0ab70e, type: 3}
+  exitPrefab: {fileID: 1247266397350522900, guid: 97672cfbfc3e45a4ba4e9298afa745ae, type: 3}

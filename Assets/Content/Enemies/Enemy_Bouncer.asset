@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4619bf342c7071a41903bb00151567a5, type: 3}
+  m_Name: Enemy_Bouncer
+  m_EditorClassIdentifier: 
+  id: 
+  displayName: Bouncer
+  description: Casino security. Hits hard up close.
+  icon: {fileID: 0}
+  prefab: {fileID: 1851664081641766579, guid: d62d5dd6f01a5f740883bbe4484cecab, type: 3}
+  stats: {fileID: 11400000, guid: a3eccc6a74863d14d9e265261a25a183, type: 2}
+  attack: {fileID: 11400000, guid: f816b733078e0ae4883b58e00dc79c00, type: 2}
+  special: {fileID: 0}
+  archetype: 0
+  aggroRange: 40
+  attackRange: 2
+  preferredDistance: 0
+  specialRange: 6
+  spawnCost: 8
+  spawnWeight: 1.2
+  healthPerDifficulty: 0.4
+  damagePerDifficulty: 0.2
+  xpReward: 6
+  chipReward: 3
+  dropTable: {fileID: 11400000, guid: b679b439567a5494c87f9ed84227a1fd, type: 2}

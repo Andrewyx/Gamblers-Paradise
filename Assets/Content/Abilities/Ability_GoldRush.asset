@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c9910c7a1c849c4da3dc2da9b282387, type: 3}
+  m_Name: Ability_GoldRush
+  m_EditorClassIdentifier: 
+  id: 
+  displayName: Gold Rush
+  description: Lob a gold bar that bursts for 400% damage in an area.
+  icon: {fileID: 0}
+  cooldown: 5
+  cooldownScaling: 1
+  automatic: 0
+  damageCoefficient: 4
+  sound: {fileID: 0}
+  soundVolume: 0.6
+  castEffect: {fileID: 0}
+  projectilePrefab: {fileID: 277250909241926679, guid: edae30fa61adddb488862645eb587ccc, type: 3}
+  count: 1
+  spreadDegrees: 0
+  speed: 24
+  gravity: 14
+  lifetime: 4
+  explosionRadius: 4.5
+  spawnOffset: 0.8
