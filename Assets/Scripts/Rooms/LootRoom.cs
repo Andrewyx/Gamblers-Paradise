@@ -18,15 +18,14 @@ namespace GamblersParadise.Rooms
         public override void OnSpawnedInFloor()
         {
             FloorDefinition def = Floor.Definition;
-            int machines = def.slotMachinePrefab != null ? def.slotMachinesPerLootRoom : 0;
-            int total = machines + (def.paidChestPrefab != null ? 1 : 0);
-            for (int i = 0; i < total; i++)
-            {
-                LootChest prefab = i < machines ? def.slotMachinePrefab : def.paidChestPrefab;
-                Vector3 guess = Floor.PointOnRing(Data, i, total, 0.55f);
-                if (Floor.TryFindFloorNear(guess, out Vector3 point))
-                    Floor.SpawnTracked(prefab, point, Floor.FacingCenter(Data, point));
-            }
+            // The vault first, so a cramped room still gets it; slot machines fill whatever space is left.
+            var props = new List<LootChest>();
+            if (def.paidChestPrefab != null) props.Add(def.paidChestPrefab);
+            if (def.slotMachinePrefab != null)
+                for (int i = 0; i < def.slotMachinesPerLootRoom; i++) props.Add(def.slotMachinePrefab);
+
+            List<Pose> spots = WallSpots(props.Count);
+            for (int i = 0; i < spots.Count; i++) Floor.SpawnTracked(props[i], spots[i].position, spots[i].rotation);
             MarkCleared(false);
         }
     }

@@ -13,6 +13,8 @@ namespace GamblersParadise.Player
         [SerializeField] private KeyCode primaryKey = KeyCode.Mouse0;
         [SerializeField] private KeyCode specialKey = KeyCode.Mouse1;
         [SerializeField] private KeyCode interactKey = KeyCode.E;
+        [Tooltip("Opens and closes the tarot reading menu.")]
+        [SerializeField] private KeyCode tarotKey = KeyCode.Tab;
 
         private int _blockers;
 
@@ -26,6 +28,12 @@ namespace GamblersParadise.Player
         public bool AbilityPressed(AbilitySlot slot) => !Blocked && Input.GetKeyDown(KeyFor(slot));
         public bool InteractPressed => !Blocked && Input.GetKeyDown(interactKey);
 
+        /// <summary>Toggle the tarot menu. Works while blocked, since the open menu is what blocks input.</summary>
+        public bool TarotMenuPressed => Input.GetKeyDown(tarotKey);
+
+        /// <summary>Close any open menu. Works while blocked.</summary>
+        public static bool CancelPressed => Input.GetKeyDown(KeyCode.Escape);
+
         /// <summary>Card picker shortcuts: 1-3 choose a card. Works while blocked.</summary>
         public static int CardChoicePressed()
         {
@@ -36,6 +44,7 @@ namespace GamblersParadise.Player
         }
 
         public string InteractKeyName => interactKey.ToString();
+        public string TarotKeyName => tarotKey.ToString();
 
         private KeyCode KeyFor(AbilitySlot slot) => slot == AbilitySlot.Primary ? primaryKey : specialKey;
     }

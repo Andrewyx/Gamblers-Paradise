@@ -7,8 +7,10 @@ using UnityEngine.UI;
 namespace GamblersParadise.UI
 {
     /// <summary>
-    /// Shows the local player's tarot card offers: pick 1 of 3 by clicking or pressing 1-3. The game
-    /// keeps running (co-op), but movement and shooting are blocked while it is open.
+    /// The tarot reading menu. Offers (level-ups, safes, slot machines) pile up without interrupting
+    /// play; the player opens the menu with the tarot key (Tab) when it's safe and picks 1 of 3 for
+    /// each pending reading in turn, by clicking or pressing 1-3. Tab or Esc closes it and keeps the
+    /// rest for later. The game keeps running (co-op), but movement and shooting are blocked while open.
     /// </summary>
     public class TarotCardPickerUI : MonoBehaviour
     {
@@ -19,15 +21,29 @@ namespace GamblersParadise.UI
             public string Source;
         }
 
+        /// <summary>How long to wait for the server's next offer after a pick before giving up.</summary>
+        private const float NextOfferTimeout = 2f;
+
         [SerializeField] private AudioClip pickSound;
 
-        private readonly Queue<PendingOffer> _queue = new Queue<PendingOffer>();
         private GameObject _root;
         private Text _title;
+        private Text _hint;
         private readonly List<GameObject> _cards = new List<GameObject>();
         private PlayerCharacter _player;
-        private PendingOffer _current;
+
+        // The server sends one offer at a time (the front of its queue); this is the latest one.
+        private PendingOffer _offer;
+        private bool _hasOffer;
         private bool _open;
+        private bool _waitingForNext;
+        private float _waitTimer;
+
+        /// <summary>True while the local player has the menu open.</summary>
+        public static bool IsOpen { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => IsOpen = false;
 
         private void Awake()
         {
@@ -41,7 +57,7 @@ namespace GamblersParadise.UI
             _title = UIFactory.Label(title, "", 40, TextAnchor.MiddleCenter, UIFactory.Gold);
 
             RectTransform hint = UIFactory.Rect("Hint", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(1200f, 50f));
-            UIFactory.Label(hint, "Click a card or press 1 / 2 / 3", 24, TextAnchor.MiddleCenter, Color.white);
+            _hint = UIFactory.Label(hint, "", 24, TextAnchor.MiddleCenter, Color.white);
 
             _root.SetActive(false);
             PlayerCharacter.LocalSpawned += Bind;
@@ -52,54 +68,120 @@ namespace GamblersParadise.UI
         {
             PlayerCharacter.LocalSpawned -= Bind;
             if (_player != null) _player.Progression.OfferReceived -= OnOffer;
+            if (_open) IsOpen = false;
         }
 
         private void Bind(PlayerCharacter player)
         {
             if (_player != null) _player.Progression.OfferReceived -= OnOffer;
-            _player = player;
-            _queue.Clear();
             if (_open) Close();
+            _player = player;
+            _hasOffer = false;
+            _waitingForNext = false;
             _player.Progression.OfferReceived += OnOffer;
         }
 
         private void OnOffer(int offerId, TarotCardDefinition[] cards, string source)
         {
-            _queue.Enqueue(new PendingOffer { Id = offerId, Cards = cards, Source = source });
-            if (!_open) ShowNext();
+            _offer = new PendingOffer { Id = offerId, Cards = cards, Source = source };
+            _hasOffer = true;
+            if (_open) ShowOffer();
+            else Toasts.Show($"Tarot reading ready ({source}) - press [{KeyName}]");
         }
+
+        private string KeyName => _player != null && _player.InputReader != null ? _player.InputReader.TarotKeyName : "Tab";
 
         private void Update()
         {
-            if (!_open) return;
             if (_player == null)
+            {
+                if (_open) Close();
+                return;
+            }
+            PlayerInputReader input = _player.InputReader;
+            bool togglePressed = input != null && input.TarotMenuPressed;
+
+            if (!_open)
+            {
+                if (!togglePressed) return;
+                if (_hasOffer) Open();
+                else Toasts.Show("No tarot readings waiting.", 1.5f);
+                return;
+            }
+
+            if (togglePressed || PlayerInputReader.CancelPressed)
             {
                 Close();
                 return;
             }
+
+            if (_waitingForNext)
+            {
+                _waitTimer += Time.unscaledDeltaTime;
+                if (_hasOffer) ShowOffer();
+                else if (_player.Progression.PendingOffers == 0 || _waitTimer > NextOfferTimeout) Close();
+                return;
+            }
+
             int key = PlayerInputReader.CardChoicePressed();
-            if (key >= 0 && key < _current.Cards.Length) Choose(key);
+            if (_hasOffer && key >= 0 && key < _offer.Cards.Length) Choose(key);
         }
 
-        private void ShowNext()
+        private void Open()
         {
-            if (_queue.Count == 0 || _player == null) return;
-            _current = _queue.Dequeue();
-            _title.text = $"{_current.Source}: choose your fate";
+            _open = true;
+            IsOpen = true;
+            _root.SetActive(true);
+            _player.InputReader?.PushBlock();
+            SetMouseLook(false);
+            ShowOffer();
+        }
 
+        private void Close()
+        {
+            _root.SetActive(false);
+            ClearCards();
+            _waitingForNext = false;
+            if (!_open) return;
+            _open = false;
+            IsOpen = false;
+            if (_player != null)
+            {
+                _player.InputReader?.PopBlock();
+                SetMouseLook(true);
+            }
+        }
+
+        private void ShowOffer()
+        {
+            _waitingForNext = false;
+            ClearCards();
+            int pending = Mathf.Max(1, _player.Progression.PendingOffers);
+            string more = pending > 1 ? $"   ({pending} readings waiting)" : "";
+            _title.text = $"{_offer.Source}: choose your fate{more}";
+            _hint.text = $"Click a card or press 1 / 2 / 3        [{KeyName}] / [Esc] save for later";
+            int count = _offer.Cards.Length;
+            for (int i = 0; i < count; i++) _cards.Add(BuildCard(_offer.Cards[i], i, count));
+        }
+
+        private void Choose(int index)
+        {
+            if (!_open || !_hasOffer || _player == null) return;
+            _player.Progression.Choose(_offer.Id, index);
+            if (pickSound != null) AudioSource.PlayClipAtPoint(pickSound, _player.transform.position, 0.7f);
+
+            // Wait for the server's next offer (if any) and keep the menu open for it.
+            _hasOffer = false;
+            _waitingForNext = true;
+            _waitTimer = 0f;
+            ClearCards();
+            _title.text = "Shuffling the deck...";
+        }
+
+        private void ClearCards()
+        {
             foreach (GameObject card in _cards) Destroy(card);
             _cards.Clear();
-            int count = _current.Cards.Length;
-            for (int i = 0; i < count; i++)
-                _cards.Add(BuildCard(_current.Cards[i], i, count));
-
-            _root.SetActive(true);
-            if (!_open)
-            {
-                _open = true;
-                _player.InputReader?.PushBlock();
-                SetMouseLook(false);
-            }
         }
 
         private GameObject BuildCard(TarotCardDefinition card, int index, int count)
@@ -148,27 +230,6 @@ namespace GamblersParadise.UI
             RectTransform keyHint = UIFactory.Rect("Key", face, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(width - 30f, 36f));
             UIFactory.Label(keyHint, $"[{index + 1}]", 24, TextAnchor.MiddleCenter, UIFactory.Gold);
             return frame.gameObject;
-        }
-
-        private void Choose(int index)
-        {
-            if (!_open || _player == null) return;
-            _player.Progression.Choose(_current.Id, index);
-            if (pickSound != null) AudioSource.PlayClipAtPoint(pickSound, _player.transform.position, 0.7f);
-            if (_queue.Count > 0) ShowNext();
-            else Close();
-        }
-
-        private void Close()
-        {
-            _root.SetActive(false);
-            if (!_open) return;
-            _open = false;
-            if (_player != null)
-            {
-                _player.InputReader?.PopBlock();
-                SetMouseLook(true);
-            }
         }
 
         private void SetMouseLook(bool enabled)

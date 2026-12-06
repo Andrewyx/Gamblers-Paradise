@@ -121,6 +121,10 @@ namespace GamblersParadise.Game
             FloorDefinition def = Definition;
             if (_layout == null || _layout.Rooms.Count == 0) return;
 
+            // The level was instantiated this frame and auto-sync is off: push it to the physics scene so
+            // raycasts (prop placement, spawn checks) can see the walls right away.
+            Physics.SyncTransforms();
+
             NavMeshSurface surface = _layout.Root.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;

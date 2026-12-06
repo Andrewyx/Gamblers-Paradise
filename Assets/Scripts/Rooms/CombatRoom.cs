@@ -58,14 +58,17 @@ namespace GamblersParadise.Rooms
             if (def.rewardChestPrefab != null)
             {
                 int count = Mathf.Max(1, PlayerCharacter.All.Count);
-                for (int i = 0; i < count; i++)
+                List<Pose> spots = WallSpots(count);
+                // A room with no usable wall space still pays out, in the middle.
+                if (spots.Count == 0 && Floor.TryFindFloorNear(Data.FloorCenter, out Vector3 centre))
+                    spots.Add(new Pose(centre, Floor.FacingStart(centre)));
+                for (int i = 0; i < count && spots.Count > 0; i++)
                 {
-                    Vector3 offset = Quaternion.Euler(0f, 360f / count * i, 0f) * Vector3.forward * (count > 1 ? 1.5f : 0f);
-                    if (Floor.TryFindFloorNear(Data.FloorCenter + offset, out Vector3 point))
-                    {
-                        LootChest chest = Floor.SpawnTracked(def.rewardChestPrefab, point, Floor.FacingStart(point));
-                        chest.SetCost(0);
-                    }
+                    Pose spot = spots[i % spots.Count];
+                    int besideSpot = i / spots.Count; // More players than spots: line extra safes up alongside.
+                    Vector3 position = spot.position + spot.rotation * Vector3.right * (1.4f * besideSpot);
+                    LootChest chest = Floor.SpawnTracked(def.rewardChestPrefab, position, spot.rotation);
+                    chest.SetCost(0);
                 }
             }
             AnnounceRpc("Room cleared! The house pays out.");

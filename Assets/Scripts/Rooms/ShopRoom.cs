@@ -22,11 +22,10 @@ namespace GamblersParadise.Rooms
             {
                 float difficulty = RunManager.Instance != null ? RunManager.Instance.Difficulty : 1f;
                 List<TarotCardDefinition> stock = def.cardPool.Draw(def.cardsPerShop, 0f, null, Floor.ServerRandom);
-                for (int i = 0; i < stock.Count; i++)
+                List<Pose> spots = WallSpots(stock.Count);
+                for (int i = 0; i < spots.Count; i++)
                 {
-                    Vector3 guess = Floor.PointOnRing(Data, i, stock.Count, 0.5f);
-                    if (!Floor.TryFindFloorNear(guess, out Vector3 point)) continue;
-                    ShopTerminal terminal = Floor.SpawnTracked(def.shopTerminalPrefab, point, Floor.FacingCenter(Data, point));
+                    ShopTerminal terminal = Floor.SpawnTracked(def.shopTerminalPrefab, spots[i].position, spots[i].rotation);
                     TarotCardDefinition card = stock[i];
                     float rarityPrice = 1f + 0.75f * (int)card.rarity;
                     terminal.Stock(card, Mathf.RoundToInt(card.basePrice * rarityPrice * difficulty));

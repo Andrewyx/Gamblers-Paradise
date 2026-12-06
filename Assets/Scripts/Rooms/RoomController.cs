@@ -77,6 +77,10 @@ namespace GamblersParadise.Rooms
             _size.Value = data.Bounds.size;
         }
 
+        /// <summary>Server: spots along this room's walls that keep the room walkable (see <see cref="PropPlacement"/>).</summary>
+        protected List<Pose> WallSpots(int count) =>
+            PropPlacement.FindWallSpots(Data, count, Floor.ServerRandom, PropPlacement.Settings.Default);
+
         /// <summary>Server: called right after spawning. Place interactables here.</summary>
         public virtual void OnSpawnedInFloor() { }
 

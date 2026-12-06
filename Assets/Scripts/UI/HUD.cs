@@ -21,7 +21,7 @@ namespace GamblersParadise.UI
             public float Until;
         }
 
-        private Text _floorText, _roomText, _healthText, _xpText, _chipsText, _promptText, _downedText;
+        private Text _floorText, _roomText, _healthText, _xpText, _chipsText, _promptText, _downedText, _tarotText;
         private RectTransform _healthFill, _xpFill, _bossFill;
         private GameObject _bossRoot;
         private Text _bossText;
@@ -70,6 +70,10 @@ namespace GamblersParadise.UI
             RectTransform prompt = UIFactory.Rect("Prompt", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(900f, 200f));
             _promptText = UIFactory.Label(prompt, "", 24, TextAnchor.UpperCenter, Color.white);
 
+            // Pending tarot readings, bottom-centre: the menu only opens when the player asks.
+            RectTransform tarot = UIFactory.Rect("Tarot", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(700f, 44f));
+            _tarotText = UIFactory.Label(tarot, "", 28, TextAnchor.MiddleCenter, UIFactory.Gold);
+
             RectTransform downed = UIFactory.Rect("Downed", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(900f, 80f));
             _downedText = UIFactory.Label(downed, "", 40, TextAnchor.MiddleCenter, new Color(1f, 0.35f, 0.35f));
 
@@ -117,7 +121,7 @@ namespace GamblersParadise.UI
             _healthFill.parent.gameObject.SetActive(hasPlayer);
             if (!hasPlayer)
             {
-                _promptText.text = _xpText.text = _chipsText.text = _healthText.text = _downedText.text = "";
+                _promptText.text = _xpText.text = _chipsText.text = _healthText.text = _downedText.text = _tarotText.text = "";
                 return;
             }
 
@@ -133,6 +137,17 @@ namespace GamblersParadise.UI
             string prompt = interactor != null ? interactor.CurrentPrompt : null;
             string key = player.InputReader != null ? player.InputReader.InteractKeyName : "E";
             _promptText.text = string.IsNullOrEmpty(prompt) ? "" : $"[{key}] {prompt}";
+
+            int readings = progression.PendingOffers;
+            bool showTarot = readings > 0 && !TarotCardPickerUI.IsOpen;
+            string tarotKey = player.InputReader != null ? player.InputReader.TarotKeyName : "Tab";
+            _tarotText.text = showTarot ? $"[{tarotKey}] {readings} tarot reading{(readings == 1 ? "" : "s")} ready" : "";
+            if (showTarot)
+            {
+                Color c = UIFactory.Gold;
+                c.a = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 4f);
+                _tarotText.color = c;
+            }
 
             _downedText.text = player.IsDowned ? "DOWN - you'll be revived on the next floor" : "";
 
